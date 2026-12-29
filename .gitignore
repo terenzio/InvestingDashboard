@@ -1,0 +1,46 @@
+# ---------------------------------------------------------------
+# Secrets: never commit API keys or tokens (FMP, FinMind, OpenAI)
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.key
+secrets.toml
+.streamlit/secrets.toml
+
+# ---------------------------------------------------------------
+# Python virtual environments (recreate with: pip install -r requirements.txt)
+# ---------------------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# ---------------------------------------------------------------
+# Python generated files
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Operating system and editor files
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ---------------------------------------------------------------
+# Claude Code local settings (personal, machine-specific)
+# ---------------------------------------------------------------
+.claude/settings.local.json
