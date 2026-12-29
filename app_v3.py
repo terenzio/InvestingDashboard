@@ -415,15 +415,17 @@ def make_chart(df: pd.DataFrame, symbol: str, rsi_period: int) -> go.Figure:
     )
 
     # --- 第 3 層：RSI（藍線、70/30 紅色虛線、超買紅底、超賣綠底）---
-    fig.add_hrect(y0=RSI_OVERBOUGHT, y1=100, fillcolor="rgba(239,83,80,0.15)",
-                  line_width=0, layer="below", row=3, col=1)
-    fig.add_hrect(y0=0, y1=RSI_OVERSOLD, fillcolor="rgba(38,166,154,0.15)",
-                  line_width=0, layer="below", row=3, col=1)
     fig.add_trace(
         go.Scatter(x=df["date"], y=df["RSI"], name=f"RSI({rsi_period})", mode="lines",
                    line=dict(color=RSI_COLOR, width=1.8), hovertemplate="%{y:.2f}"),
         row=3, col=1,
     )
+    # 注意：色塊與水平線必須在 RSI 折線「之後」才加入。
+    # Plotly 預設會略過還沒有任何資料的子圖，先加的話色塊會被默默丟掉。
+    fig.add_hrect(y0=RSI_OVERBOUGHT, y1=100, fillcolor="rgba(239,83,80,0.15)",
+                  line_width=0, layer="below", row=3, col=1)
+    fig.add_hrect(y0=0, y1=RSI_OVERSOLD, fillcolor="rgba(38,166,154,0.15)",
+                  line_width=0, layer="below", row=3, col=1)
     for level in (RSI_OVERBOUGHT, RSI_OVERSOLD):
         fig.add_hline(y=level, line=dict(color="red", width=1, dash="dash"), row=3, col=1)
 

@@ -383,7 +383,7 @@ With `period=14`: the first 14 RSI values are NaN, `RSI[14] = 70.46`, `RSI[15] =
 |---|---|
 | 1 | `go.Candlestick` (name `Candlestick`, `increasing_line_color = market["up_color"]`, `decreasing_line_color = market["down_color"]`) and four `go.Scatter` lines `MA5`, `MA10`, `MA20`, `MA60` using `MA_COLORS`, width 1.5 |
 | 2 | `go.Bar` volume, name `Volume`, `showlegend=False`, bar colour = up colour if `close >= open` else down colour |
-| 3 | RSI line `go.Scatter`, name `RSI({period})`, colour `RSI_COLOR`, width 1.8, `hovertemplate="%{y:.2f}"`; two `add_hrect` bands below the line: 70 to 100 filled `rgba(239,83,80,0.15)` (overbought, red) and 0 to 30 filled `rgba(38,166,154,0.15)` (oversold, green), `line_width=0`, `layer="below"`; two `add_hline` dashed lines at 70 and 30, `color="red"`, `width=1`, `dash="dash"` |
+| 3 | RSI line `go.Scatter`, name `RSI({period})`, colour `RSI_COLOR`, width 1.8, `hovertemplate="%{y:.2f}"`; two `add_hrect` bands below the line (**add them after the RSI trace**: Plotly silently drops shapes added to a subplot that has no data yet, so adding them first makes the zones disappear): 70 to 100 filled `rgba(239,83,80,0.15)` (overbought, red) and 0 to 30 filled `rgba(38,166,154,0.15)` (oversold, green), `line_width=0`, `layer="below"`; two `add_hline` dashed lines at 70 and 30, `color="red"`, `width=1`, `dash="dash"` |
 
 Layout: title `f"{symbol}: {first_date:%Y-%m-%d} to {last_date:%Y-%m-%d}"`, `height=800`, `xaxis_rangeslider_visible=False`, `hovermode="x unified"`, horizontal legend above the chart (`orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0`).
 Axis titles: row 1 y = `f"Price ({market['currency']})"`; row 2 y = `Volume (shares)`; row 3 y = `RSI` with `range=[0, 100]`; x axis title `Date` on row 3.
@@ -642,8 +642,9 @@ Run these against the finished app (the mocks use `streamlit.testing.v1.AppTest`
 6. **Validation:** Taiwan symbol `2330.TW` -> the Taiwan symbol error; empty US FMP key -> `Please enter your FMP API Key.`; empty Taiwan token -> accepted.
 7. **FinMind errors:** body `{"msg":"Token is illegal.","status":400}` -> token message; `status 402` -> limit message; `{"status":200,"data":[]}` -> no-data message. None may contain the token text.
 8. **Network error:** `requests.get` raising a `ConnectionError` whose text contains the key -> the fixed "Could not reach the ... API" message without the key.
-9. **No warnings:** the app log must not contain "The keyword arguments have been deprecated" or `use_container_width` deprecation notices.
-10. **Live smoke test (optional, no key needed):** `get_stock_data_finmind("2330", today - 90 days, today)` returns rows with the six standard columns; the code `99999` raises the no-data error; token `badtoken123` raises the token error.
+9. **RSI zones:** `make_chart(...).layout.shapes` contains exactly two rectangles (70-100 red, 0-30 green) and two dashed lines (70 and 30).
+10. **No warnings:** the app log must not contain "The keyword arguments have been deprecated" or `use_container_width` deprecation notices.
+11. **Live smoke test (optional, no key needed):** `get_stock_data_finmind("2330", today - 90 days, today)` returns rows with the six standard columns; the code `99999` raises the no-data error; token `badtoken123` raises the token error.
 
 ## 13. Known limitations (state them in the README, do not "fix" silently)
 

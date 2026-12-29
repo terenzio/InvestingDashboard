@@ -10,6 +10,8 @@ You run it on your own computer and use it in your web browser. Nothing is insta
 
 *The app in the browser. **Left:** the sidebar settings (market, stock symbol, optional FinMind token, OpenAI key, dates, RSI period and AI report language). **Right:** the page title, a status banner and the top of the chart, which shows candlesticks, four moving averages and volume bars. Both key fields are masked. Scroll down in the real app for the RSI panel, the statistics, the AI report and the data table.*
 
+**Just want to look?** Open the [live demo page](https://terenzio.github.io/InvestingDashboard/): an interactive chart built from real Taiwan stock data, no installation needed. (See [Demo web page](#demo-web-page-github-pages).)
+
 The file to run is **`app_v4.py`**. This is the latest version. Older versions (`app_v1.py`, `app_v2.py`, `app_v3.py`) are kept for reference.
 
 **Quick start** (details and explanations follow below):
@@ -41,6 +43,7 @@ Then, in the page that opens, choose a market, enter a stock code and your OpenA
 10. [How the app works inside](#how-the-app-works-inside)
 11. [Project files](#project-files)
 12. [Version history: from v1 to v4](#version-history-from-v1-to-v4)
+13. [Demo web page (GitHub Pages)](#demo-web-page-github-pages)
 
 ---
 
@@ -300,6 +303,8 @@ You don't need this section to use the app. It is a map for anyone who wants to 
 | `spec_v4.md` | Full specification of version 4 in English, detailed enough to recreate the app from scratch (constants, prompts, messages, formulas, acceptance tests). |
 | `spec_v4.zh-TW.md` | The same specification in Traditional Chinese (繁體中文). |
 | `screenshot.png` | The screenshot shown at the top of this README. |
+| `docs/` | The static demo web page for GitHub Pages (`index.html`, a copy of the screenshot, and an empty `.nojekyll` marker file). |
+| `tools/build_demo.py` | Regenerates `docs/index.html` from live Taiwan stock data. |
 | `.gitignore` | Tells Git which files not to commit (virtual environment, caches, secrets). |
 
 ## Version history: from v1 to v4
@@ -365,3 +370,24 @@ The interface itself has been English in every version. (All four files were als
 | v1 and v2 | Built from the original course specification (Chinese), translated into English. Not stored in this repository. |
 | v3 | The same specification plus the RSI and language-toggle additions. Not stored in this repository. |
 | v4 (Taiwan stocks) | `spec_v4.md` (English) and `spec_v4.zh-TW.md` (Traditional Chinese). Written to be complete enough to recreate the final app from scratch. |
+
+## Demo web page (GitHub Pages)
+
+The Streamlit app needs Python and API keys, so it can't run inside a web page. For people who just want a look, the repository also contains a **static demo page**, `docs/index.html`. It shows the screenshot, an interactive chart (hover, zoom, pan) built from real Taiwan stock data for `2330` (TSMC), a short explanation of the app, run instructions and the version history. It does not include an AI report, because that needs your own OpenAI key.
+
+**To publish it on GitHub** (one-time setup, done in your browser):
+
+1. Open the repository on GitHub and go to **Settings**, then **Pages**.
+2. Under **Build and deployment**, set **Source** to *Deploy from a branch*.
+3. Choose branch **`main`** and folder **`/docs`**, then click **Save**.
+4. After a minute or two the page is live at <https://terenzio.github.io/InvestingDashboard/>.
+
+GitHub shows `.html` files as source code when you browse the repository, which is why this setting is needed.
+
+**To refresh the chart with the latest data**, run this from the project folder with the virtual environment active, then commit and push the changed files in `docs/`:
+
+```
+python tools/build_demo.py
+```
+
+The script downloads recent `2330` prices from FinMind (no key needed), draws the chart with the same code the app uses, and rewrites `docs/index.html`.

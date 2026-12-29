@@ -1,0 +1,180 @@
+"""產生 GitHub Pages 用的靜態展示頁面 docs/index.html。
+
+做法：用 app_v4.py 的函式，向 FinMind 抓取一檔台股的真實日 K 資料（不需要金鑰），
+計算均線與 RSI，輸出與 App 相同的互動式 Plotly 圖表，再嵌入 HTML 樣板。
+
+用法（在專案根目錄、已啟用虛擬環境的情況下）:
+    python tools/build_demo.py
+"""
+
+import shutil
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import app_v4 as app  # noqa: E402  (需先把專案根目錄放進 sys.path)
+
+SYMBOL = "2330"          # 展示用股票：台積電
+COMPANY = "TSMC"
+HISTORY_DAYS = 120       # 圖表涵蓋的日曆天數（足以讓 MA60 在區間起點已有數值）
+RSI_PERIOD = app.RSI_DEFAULT_PERIOD
+DOCS = ROOT / "docs"
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Stock Trend Analysis System</title>
+<meta name="description" content="A Streamlit app that charts US and Taiwan stocks with moving averages and RSI, and asks an AI model for a historical technical-analysis report.">
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#e3e8ef; --bg:#f6f8fb; --card:#ffffff; --accent:#1e88e5; --up:%(up)s; --down:%(down)s; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  .rainbow { height:4px; background:linear-gradient(90deg,#ff4b4b,#ffa421,#ffe312,#21c354,#00c0f2,#1c83e1,#803df5); }
+  header, main, footer { max-width:1100px; margin:0 auto; padding:0 20px; }
+  header { padding-top:36px; padding-bottom:8px; }
+  h1 { font-size:2rem; margin:0 0 8px; }
+  h2 { font-size:1.35rem; margin:40px 0 12px; }
+  h3 { font-size:1.05rem; margin:20px 0 6px; }
+  p { margin:8px 0; }
+  .lead { color:var(--muted); font-size:1.08rem; max-width:820px; }
+  .notice { background:#fff8e1; border:1px solid #ffe08a; border-radius:8px; padding:10px 14px; margin:18px 0; font-size:.95rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .grid { display:grid; gap:14px; }
+  .g4 { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  .stat .label { color:var(--muted); font-size:.85rem; }
+  .stat .value { font-size:1.6rem; font-weight:600; }
+  .pos { color:var(--up); } .neg { color:var(--down); }
+  img.shot { width:100%%; border:1px solid var(--line); border-radius:10px; display:block; }
+  figcaption, .caption { color:var(--muted); font-size:.88rem; margin-top:6px; }
+  table { border-collapse:collapse; width:100%%; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.93rem; }
+  th, td { padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#eef2f7; } tr:last-child td { border-bottom:0; }
+  td.c, th.c { text-align:center; }
+  pre { background:#0f1722; color:#e6edf6; padding:14px 16px; border-radius:8px; overflow-x:auto; font-size:.9rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code, td code { background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:.9em; }
+  a { color:var(--accent); }
+  .btns a { display:inline-block; margin:6px 10px 0 0; padding:9px 16px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; }
+  .btns a.alt { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .chartbox { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  footer { padding-top:30px; padding-bottom:40px; color:var(--muted); font-size:.88rem; }
+</style>
+</head>
+<body>
+<div class="rainbow"></div>
+<header>
+  <h1>AI Stock Trend Analysis System</h1>
+  <p class="lead">A small web app that downloads the price history of a US or Taiwan stock, draws a candlestick chart with moving averages and the RSI, and asks an AI model to write a technical-analysis report that describes what the chart shows.</p>
+  <div class="btns">
+    <a href="%(repo)s">View the code on GitHub</a>
+    <a class="alt" href="%(repo)s#step-by-step-setup-and-run">Run it yourself</a>
+  </div>
+  <div class="notice"><strong>Educational tool, not financial advice.</strong> The AI is told to describe <em>history</em> only: no predictions and no buy or sell suggestions.</div>
+</header>
+<main>
+
+  <h2>The app</h2>
+  <figure style="margin:0">
+    <img class="shot" src="screenshot.png" alt="Screenshot of the app analysing Taiwan stock 2330: settings sidebar on the left, candlestick chart with moving averages on the right">
+    <figcaption>The real app running in a browser: market switch, stock symbol, keys, dates, RSI period and AI report language on the left; the chart on the right.</figcaption>
+  </figure>
+
+  <h2>Live example: %(symbol)s (%(company)s)</h2>
+  <p>This chart is generated by the same code as the app, from real %(market_name)s data downloaded from FinMind on %(fetched)s. It is interactive: hover for values, drag to zoom, double-click to reset.</p>
+  <div class="grid g4" style="margin:14px 0">
+    <div class="card stat"><div class="label">Start price (%(first)s)</div><div class="value">%(start_price)s</div></div>
+    <div class="card stat"><div class="label">End price (%(last)s)</div><div class="value">%(end_price)s</div></div>
+    <div class="card stat"><div class="label">Price change</div><div class="value %(chg_class)s">%(change)s</div></div>
+    <div class="card stat"><div class="label">RSI(%(rsi_period)s), latest</div><div class="value">%(rsi)s</div><div class="label">%(rsi_zone)s</div></div>
+  </div>
+  <div class="chartbox">%(chart)s</div>
+  <p class="caption">Top: candlesticks and MA5 / MA10 / MA20 / MA60. Middle: volume. Bottom: RSI, with dashed lines at 70 and 30 and shaded overbought (red) and oversold (green) zones. Taiwan convention: red candles are up days, green candles are down days. Prices are in TWD and are not adjusted for dividends.</p>
+
+  <h2>What the app does</h2>
+  <div class="grid g3">
+    <div class="card"><h3>1. Gets the data</h3><p>US stocks come from Financial Modeling Prep (an API key is needed). Taiwan stocks come from FinMind, with no key required.</p></div>
+    <div class="card"><h3>2. Calculates indicators</h3><p>Four moving averages (5, 10, 20 and 60 days) and the RSI with an adjustable period (5 to 30 days, default 14), using Wilder's smoothing.</p></div>
+    <div class="card"><h3>3. Writes a report</h3><p>An OpenAI model writes a structured technical analysis (trend, indicators, RSI, price action, risk, observations) in Traditional Chinese or English.</p></div>
+  </div>
+  <p class="caption" style="margin-top:12px">The AI report is not shown on this page because it needs your own OpenAI API key. Run the app locally to generate one.</p>
+
+  <h2>Run it yourself</h2>
+  <p>You need Python 3.9 or newer. Taiwan stocks need no price-data key; US stocks need a free-tier or paid FMP key; the AI report needs an OpenAI key.</p>
+<pre><code>git clone %(repo)s.git
+cd InvestingDashboard
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\\Scripts\\Activate.ps1
+pip install -r requirements.txt
+streamlit run app_v4.py</code></pre>
+  <p>The <a href="%(repo)s#readme">README</a> explains every step for beginners, including troubleshooting. <a href="%(repo)s/blob/main/spec_v4.md">spec_v4.md</a> (English) and <a href="%(repo)s/blob/main/spec_v4.zh-TW.md">spec_v4.zh-TW.md</a> (Traditional Chinese) describe the app in enough detail to rebuild it from scratch.</p>
+
+  <h2>How it grew: v1 to v4</h2>
+  <table>
+    <tr><th>Version</th><th>File</th><th>What was added</th></tr>
+    <tr><td>v1</td><td><code>app_v1.py</code></td><td>US stocks via FMP, candlestick chart with moving averages and volume, start/end/change statistics, AI report in Traditional Chinese, last-10-days table.</td></tr>
+    <tr><td>v2</td><td><code>app_v2.py</code></td><td>Cleaner rewrite: network retry, centralised input checks, plain-language OpenAI error messages.</td></tr>
+    <tr><td>v3</td><td><code>app_v3.py</code></td><td>RSI indicator (chart panel, statistic, AI section) and an AI report language toggle (Traditional Chinese or English).</td></tr>
+    <tr><td><strong>v4</strong></td><td><code>app_v4.py</code></td><td><strong>Taiwan stocks via FinMind</strong>, with a market switch, market-specific currency and candle colours, and stock-code checks.</td></tr>
+  </table>
+
+</main>
+<footer>
+  <p>Generated by <code>tools/build_demo.py</code> from <code>app_v4.py</code>. Data: FinMind (Taiwan). Charts: Plotly. App framework: Streamlit.</p>
+</footer>
+</body>
+</html>
+"""
+
+
+def main():
+    end = date.today()
+    start = end - timedelta(days=HISTORY_DAYS)
+    market = app.MARKETS["Taiwan (FinMind)"]
+
+    raw = app.get_stock_data_finmind(SYMBOL, start, end)
+    enriched = app.calculate_rsi(app.get_moving_averages(raw), RSI_PERIOD)
+    df = app.filter_by_date_range(enriched, start, end)
+
+    fig = app.make_chart(df, SYMBOL, RSI_PERIOD, market)
+    fig.update_layout(height=760, margin=dict(l=60, r=20, t=110, b=40))
+    chart_html = fig.to_html(full_html=False, include_plotlyjs="cdn",
+                             default_width="100%", config={"displaylogo": False})
+
+    first, last = float(df["close"].iloc[0]), float(df["close"].iloc[-1])
+    diff = last - first
+    rsi = df["RSI"].iloc[-1]
+    zone = {"overbought": "Overbought zone (70 or above)", "oversold": "Oversold zone (30 or below)",
+            "neutral": "Neutral zone (30 to 70)", "na": "Not available"}[app.rsi_zone(rsi)]
+
+    values = {
+        "repo": "https://github.com/terenzio/InvestingDashboard",
+        "symbol": SYMBOL, "company": COMPANY, "market_name": market["name"],
+        "fetched": f"{date.today():%Y-%m-%d}",
+        "first": f"{df['date'].iloc[0]:%Y-%m-%d}", "last": f"{df['date'].iloc[-1]:%Y-%m-%d}",
+        "start_price": f"{market['currency_symbol']}{first:,.2f}",
+        "end_price": f"{market['currency_symbol']}{last:,.2f}",
+        "change": f"{diff:+,.2f} {market['currency']} ({diff / first * 100:+.2f}%)",
+        # 台股慣例紅漲綠跌：上漲用 up 色（紅），下跌用 down 色（綠）
+        "chg_class": "pos" if diff >= 0 else "neg",
+        "up": market["up_color"], "down": market["down_color"],
+        "rsi_period": RSI_PERIOD, "rsi": "N/A" if rsi != rsi else f"{rsi:.2f}", "rsi_zone": zone,
+        "chart": chart_html,
+    }
+
+    DOCS.mkdir(exist_ok=True)
+    # 先把 % 當字面字元的地方（CSS 的 100%）已用 %% 跳脫，其餘以 % 格式化填值
+    (DOCS / "index.html").write_text(PAGE % values, encoding="utf-8")
+    shutil.copyfile(ROOT / "screenshot.png", DOCS / "screenshot.png")
+    # 告訴 GitHub Pages 不要用 Jekyll 處理，直接原樣發佈
+    (DOCS / ".nojekyll").write_text("", encoding="utf-8")
+    print(f"Wrote {DOCS / 'index.html'} ({len(df)} trading days, {SYMBOL}, RSI {rsi:.2f})")
+
+
+if __name__ == "__main__":
+    main()

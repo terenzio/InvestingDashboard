@@ -385,7 +385,7 @@ def calculate_rsi(df: pd.DataFrame, period: int = RSI_DEFAULT_PERIOD) -> pd.Data
 |---|---|
 | 1 | `go.Candlestick`（名稱 `Candlestick`，`increasing_line_color = market["up_color"]`，`decreasing_line_color = market["down_color"]`），加上四條 `go.Scatter` 折線 `MA5`、`MA10`、`MA20`、`MA60`，顏色取自 `MA_COLORS`，線寬 1.5 |
 | 2 | `go.Bar` 成交量，名稱 `Volume`，`showlegend=False`，`close >= open` 時用上漲色，否則用下跌色 |
-| 3 | RSI 折線 `go.Scatter`，名稱 `RSI({period})`，顏色 `RSI_COLOR`，線寬 1.8，`hovertemplate="%{y:.2f}"`；折線下方兩個 `add_hrect` 色塊：70 到 100 填 `rgba(239,83,80,0.15)`（超買，紅色），0 到 30 填 `rgba(38,166,154,0.15)`（超賣，綠色），`line_width=0`、`layer="below"`；兩條 `add_hline` 虛線位於 70 與 30，`color="red"`、`width=1`、`dash="dash"` |
+| 3 | RSI 折線 `go.Scatter`，名稱 `RSI({period})`，顏色 `RSI_COLOR`，線寬 1.8，`hovertemplate="%{y:.2f}"`；折線下方兩個 `add_hrect` 色塊（**必須在 RSI 折線加入之後才加**：Plotly 會默默丟掉加在「尚無資料的子圖」上的圖形，先加的話色塊會消失）：70 到 100 填 `rgba(239,83,80,0.15)`（超買，紅色），0 到 30 填 `rgba(38,166,154,0.15)`（超賣，綠色），`line_width=0`、`layer="below"`；兩條 `add_hline` 虛線位於 70 與 30，`color="red"`、`width=1`、`dash="dash"` |
 
 版面：標題 `f"{symbol}: {first_date:%Y-%m-%d} to {last_date:%Y-%m-%d}"`，`height=800`，`xaxis_rangeslider_visible=False`，`hovermode="x unified"`，圖例水平排列在圖表上方（`orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0`）。
 座標軸標題：第 1 列 y 軸 `f"Price ({market['currency']})"`；第 2 列 y 軸 `Volume (shares)`；第 3 列 y 軸 `RSI`，並設定 `range=[0, 100]`；x 軸標題 `Date` 放在第 3 列。
@@ -644,8 +644,9 @@ FinMind token 為選填，因此永遠不會被要求。台股的 `.TW`／`.TWO`
 6. **驗證：** 台股代碼 `2330.TW` -> 顯示台股代碼錯誤；美股未填 FMP 金鑰 -> `Please enter your FMP API Key.`；台股 token 空白 -> 接受。
 7. **FinMind 錯誤：** 回應 `{"msg":"Token is illegal.","status":400}` -> token 訊息；`status 402` -> 用量上限訊息；`{"status":200,"data":[]}` -> 查無資料訊息。三者都不可包含 token 文字。
 8. **網路錯誤：** `requests.get` 丟出內容含金鑰的 `ConnectionError` -> 顯示固定的「Could not reach the ... API」訊息，且不含金鑰。
-9. **無警告：** 應用程式日誌不可出現「The keyword arguments have been deprecated」，也不可出現 `use_container_width` 的棄用通知。
-10. **真實連線冒煙測試（選用，不需金鑰）：** `get_stock_data_finmind("2330", 今天 - 90 天, 今天)` 回傳含六個標準欄位的資料；代碼 `99999` 丟出查無資料錯誤；token `badtoken123` 丟出 token 錯誤。
+9. **RSI 色塊：** `make_chart(...).layout.shapes` 恰好包含兩個矩形（70-100 紅、0-30 綠）與兩條虛線（70 與 30）。
+10. **無警告：** 應用程式日誌不可出現「The keyword arguments have been deprecated」，也不可出現 `use_container_width` 的棄用通知。
+11. **真實連線冒煙測試（選用，不需金鑰）：** `get_stock_data_finmind("2330", 今天 - 90 天, 今天)` 回傳含六個標準欄位的資料；代碼 `99999` 丟出查無資料錯誤；token `badtoken123` 丟出 token 錯誤。
 
 ## 13. 已知限制（請寫進 README，不要默默「修正」）
 
