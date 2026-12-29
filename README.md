@@ -10,7 +10,7 @@ You run it on your own computer and use it in your web browser. Nothing is insta
 
 *The app in the browser. **Left:** the sidebar settings (market, stock symbol, optional FinMind token, OpenAI key, dates, RSI period and AI report language). **Right:** the page title, a status banner and the top of the chart, which shows candlesticks, four moving averages and volume bars. Both key fields are masked. Scroll down in the real app for the RSI panel, the statistics, the AI report and the data table.*
 
-The file to run is **`app_v4.py`**. This is the latest version. Older versions (`app.py`, `app_v2.py`, `app_v3.py`) are kept for reference.
+The file to run is **`app_v4.py`**. This is the latest version. Older versions (`app_v1.py`, `app_v2.py`, `app_v3.py`) are kept for reference.
 
 **Quick start** (details and explanations follow below):
 
@@ -295,25 +295,20 @@ You don't need this section to use the app. It is a map for anyone who wants to 
 | **`app_v4.py`** | **The latest app. Run this one.** Adds Taiwan stocks (FinMind) on top of everything in version 3. |
 | `app_v3.py` | Version 3: US stocks only, with RSI and the AI language toggle. |
 | `app_v2.py` | Version 2: candlesticks, moving averages, AI report in Traditional Chinese only, no RSI. |
-| `app.py` | Version 1: the first implementation of the specification. |
+| `app_v1.py` | Version 1: the first implementation of the specification. |
 | `requirements.txt` | The list of Python packages to install. |
 | `spec_v4.md` | Full specification of version 4 in English, detailed enough to recreate the app from scratch (constants, prompts, messages, formulas, acceptance tests). |
 | `spec_v4.zh-TW.md` | The same specification in Traditional Chinese (繁體中文). |
-| `SPECS/2-1/2-1AI Stock Price Analysis System_Specification_v4.md` | The written specification version 4 is built from: US and Taiwan stocks, RSI and the language toggle. |
-| `SPECS/2-1/2-1AI Stock Price Analysis System_Specification.md` | The version 3 specification (US stocks, RSI and the language toggle). |
-| `SPECS/2-1/2-1System Specification.md` | A blank template for writing specifications like the one above. |
-| `SPEC_UPDATE/` | The original Chinese course materials: the older specs, the RSI change request, and the course's own example apps (`2-4.py` and `2-4 SPEC_FMP_v1.1.py`). |
-| `2-3.py` | A tiny test page that only checks that Streamlit is installed and runs. |
 | `screenshot.png` | The screenshot shown at the top of this README. |
 | `.gitignore` | Tells Git which files not to commit (virtual environment, caches, secrets). |
 
 ## Version history: from v1 to v4
 
-The app was built in four steps. Each version is a separate file that still runs, so you can compare them. All four start from the same written specification (see [Project files](#project-files)); each later version adds one main capability.
+The app was built in four steps. Each version is a separate file that still runs, so you can compare them. All four grew out of the same written specification, a course document that is not stored in this repository; each later version adds one main capability. `spec_v4.md` is the complete, self-contained specification of the final version.
 
 ### At a glance
 
-| Feature | v1 `app.py` | v2 `app_v2.py` | v3 `app_v3.py` | v4 `app_v4.py` |
+| Feature | v1 `app_v1.py` | v2 `app_v2.py` | v3 `app_v3.py` | v4 `app_v4.py` |
 |---|:---:|:---:|:---:|:---:|
 | US stocks (data from FMP) | ✅ | ✅ | ✅ | ✅ |
 | Candlestick chart, MA5 / MA10 / MA20 / MA60, volume | ✅ | ✅ | ✅ | ✅ |
@@ -334,7 +329,7 @@ The interface itself has been English in every version. (All four files were als
 
 ### Step by step
 
-**v1: the first working app** (`streamlit run app.py`)
+**v1: the first working app** (`streamlit run app_v1.py`)
 
 - A direct build of the written specification, which was first translated from Chinese into English.
 - Pick a US ticker and a date range, and get a candlestick chart with four moving averages and volume, three headline numbers (start price, end price, change), an AI-written technical report (in Traditional Chinese) and a table of the latest 10 trading days.
@@ -367,9 +362,6 @@ The interface itself has been English in every version. (All four files were als
 
 | Step | Specification |
 |---|---|
-| Original course material (Chinese) | `SPEC_UPDATE/` |
-| English translation, used for v1 and v2 | `SPECS/2-1/` |
-| v3 additions (RSI, language toggle) | `SPECS/2-1/2-1AI Stock Price Analysis System_Specification.md` |
-| v4 (Taiwan stocks), written to be fully reproducible | `spec_v4.md` and `spec_v4.zh-TW.md` |
-
-The course's own example apps in `SPEC_UPDATE/` (`2-4.py` and `2-4 SPEC_FMP_v1.1.py`) are a separate reference with a Chinese interface. They are not part of the v1 to v4 line above.
+| v1 and v2 | Built from the original course specification (Chinese), translated into English. Not stored in this repository. |
+| v3 | The same specification plus the RSI and language-toggle additions. Not stored in this repository. |
+| v4 (Taiwan stocks) | `spec_v4.md` (English) and `spec_v4.zh-TW.md` (Traditional Chinese). Written to be complete enough to recreate the final app from scratch. |
